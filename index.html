@@ -1,0 +1,1312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Rekap Infaq Pengajian</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --green-dark: #1a6b3a;
+    --green-main: #2e8b57;
+    --green-mid: #3aa76d;
+    --green-light: #e8f5ee;
+    --green-pale: #f2faf5;
+    --accent-gold: #f0a500;
+    --ngaji: #2e8b57;
+    --mudai: #3b82f6;
+    --caberawit: #8b5cf6;
+    --white: #ffffff;
+    --gray-100: #f7f8fa;
+    --gray-200: #eef0f3;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-800: #1f2937;
+    --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.10);
+    --shadow-lg: 0 8px 24px rgba(0,0,0,0.13);
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-800);
+    min-height: 100vh;
+    padding-bottom: 80px;
+    font-size: 14px;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    background: var(--green-dark);
+    color: white;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: var(--shadow-md);
+  }
+  .topbar-title { font-size: 17px; font-weight: 700; letter-spacing: .2px; }
+  .topbar-sub { font-size: 11px; opacity: .75; text-align: center; }
+  .topbar-center { text-align: center; flex: 1; }
+  .topbar-icon { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.15);
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+  .topbar-icon svg { width: 20px; height: 20px; fill: white; }
+
+  /* ── DATE BANNER ── */
+  .date-banner {
+    background: linear-gradient(135deg, var(--green-main), var(--green-dark));
+    color: white;
+    margin: 12px 12px 0;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: var(--shadow-md);
+  }
+  .date-banner svg { width: 28px; height: 28px; fill: rgba(255,255,255,.85); flex-shrink: 0; }
+  .date-banner-date { font-size: 16px; font-weight: 700; }
+  .date-banner-hijri { font-size: 12px; opacity: .8; margin-top: 2px; }
+
+  /* ── NAV TABS ── */
+  .nav-tabs {
+    display: flex;
+    background: white;
+    margin: 12px 12px 0;
+    border-radius: var(--radius);
+    padding: 4px;
+    gap: 2px;
+    box-shadow: var(--shadow-sm);
+  }
+  .nav-tab {
+    flex: 1; padding: 9px 4px; border: none; background: transparent;
+    border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--gray-400);
+    cursor: pointer; transition: all .2s; text-align: center;
+  }
+  .nav-tab.active { background: var(--green-main); color: white; box-shadow: 0 2px 8px rgba(46,139,87,.3); }
+  .nav-tab svg { display: block; margin: 0 auto 3px; width: 18px; height: 18px; fill: currentColor; }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 0 12px; }
+  .page.active { display: block; }
+
+  /* ── SECTION HEADER ── */
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 15px; font-weight: 700; color: var(--gray-800);
+    margin: 16px 0 10px;
+  }
+  .section-title svg { width: 18px; height: 18px; fill: var(--green-main); }
+
+  /* ── SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  }
+  .summary-card {
+    background: white; border-radius: var(--radius); padding: 14px;
+    box-shadow: var(--shadow-sm); text-align: center; position: relative; overflow: hidden;
+  }
+  .summary-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  }
+  .summary-card.ngaji::before { background: var(--ngaji); }
+  .summary-card.mudai::before { background: var(--mudai); }
+  .summary-card.caberawit::before { background: var(--caberawit); }
+  .summary-card.total::before { background: var(--accent-gold); }
+  .summary-card.total { grid-column: span 2; }
+  .summary-icon {
+    width: 42px; height: 42px; border-radius: 50%; margin: 0 auto 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .summary-icon svg { width: 22px; height: 22px; }
+  .ngaji .summary-icon { background: #e8f5ee; } .ngaji .summary-icon svg { fill: var(--ngaji); }
+  .mudai .summary-icon { background: #eff6ff; } .mudai .summary-icon svg { fill: var(--mudai); }
+  .caberawit .summary-icon { background: #f5f3ff; } .caberawit .summary-icon svg { fill: var(--caberawit); }
+  .total .summary-icon { background: #fff8e1; } .total .summary-icon svg { fill: var(--accent-gold); }
+  .summary-label { font-size: 11px; color: var(--gray-600); font-weight: 600; margin-bottom: 4px; }
+  .summary-amount { font-size: 15px; font-weight: 800; color: var(--green-dark); }
+  .total .summary-amount { font-size: 18px; }
+  .summary-sub { font-size: 10px; color: var(--gray-400); margin-top: 2px; }
+
+  /* ── CHART CARD ── */
+  .chart-card {
+    background: white; border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow-sm);
+    margin-top: 12px;
+  }
+  .chart-wrap { position: relative; height: 200px; }
+
+  /* ── FORM CARD ── */
+  .form-card {
+    background: white; border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow-sm);
+  }
+  .form-row { margin-bottom: 14px; }
+  .form-label {
+    display: block; font-size: 12px; font-weight: 700;
+    color: var(--gray-600); margin-bottom: 6px; letter-spacing: .3px;
+    text-transform: uppercase;
+  }
+  .form-control {
+    width: 100%; border: 1.5px solid var(--gray-200); border-radius: var(--radius-sm);
+    padding: 11px 12px; font-size: 14px; color: var(--gray-800);
+    background: var(--gray-100); transition: border .2s, box-shadow .2s;
+    appearance: none; outline: none;
+  }
+  .form-control:focus { border-color: var(--green-main); background: white; box-shadow: 0 0 0 3px rgba(46,139,87,.1); }
+  .nominal-wrap { display: flex; align-items: center; gap: 0; }
+  .nominal-prefix {
+    background: var(--green-light); border: 1.5px solid var(--gray-200); border-right: none;
+    border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+    padding: 11px 12px; font-weight: 700; color: var(--green-dark); font-size: 14px;
+  }
+  .nominal-wrap .form-control { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+  .btn-save {
+    width: 100%; padding: 13px; background: var(--green-main);
+    color: white; border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 12px rgba(46,139,87,.35); transition: all .2s; margin-top: 4px;
+  }
+  .btn-save:hover { background: var(--green-dark); transform: translateY(-1px); }
+  .btn-save:active { transform: translateY(0); }
+  .btn-save svg { width: 18px; height: 18px; fill: white; }
+
+  /* ── FILTER ── */
+  .filter-card {
+    background: white; border-radius: var(--radius);
+    padding: 14px; box-shadow: var(--shadow-sm); margin-bottom: 12px;
+  }
+  .filter-grid { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; }
+  .btn-filter {
+    padding: 11px 14px; background: var(--green-main); color: white;
+    border: none; border-radius: var(--radius-sm); cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(46,139,87,.3); transition: all .2s;
+  }
+  .btn-filter svg { width: 18px; height: 18px; fill: white; }
+  .btn-reset {
+    padding: 11px 10px; background: var(--gray-200); color: var(--gray-600);
+    border: none; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px;
+    font-weight: 600; white-space: nowrap;
+  }
+
+  /* ── DATA TABLE ── */
+  .data-card {
+    background: white; border-radius: var(--radius);
+    box-shadow: var(--shadow-sm); overflow: hidden;
+  }
+  .data-header {
+    padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .data-header-title { font-size: 15px; font-weight: 700; }
+  .data-count { font-size: 12px; color: var(--gray-400); background: var(--gray-100);
+    padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  thead th {
+    background: var(--green-pale); color: var(--green-dark);
+    font-size: 11px; font-weight: 700; padding: 10px 12px;
+    text-align: left; text-transform: uppercase; letter-spacing: .5px;
+  }
+  tbody tr { border-bottom: 1px solid var(--gray-100); transition: background .15s; }
+  tbody tr:hover { background: var(--gray-100); }
+  tbody td { padding: 10px 12px; font-size: 13px; vertical-align: middle; }
+  .badge {
+    display: inline-block; padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 700;
+  }
+  .badge-ngaji { background: #e8f5ee; color: #1a6b3a; }
+  .badge-mudai { background: #eff6ff; color: #1d4ed8; }
+  .badge-caberawit { background: #f5f3ff; color: #6d28d9; }
+  .amount-cell { font-weight: 700; color: var(--green-dark); white-space: nowrap; }
+  .action-btns { display: flex; gap: 6px; }
+  .btn-edit, .btn-del {
+    width: 32px; height: 32px; border-radius: 8px; border: 1.5px solid;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all .15s; background: white;
+  }
+  .btn-edit { border-color: var(--green-main); }
+  .btn-edit:hover { background: var(--green-main); }
+  .btn-edit svg { fill: var(--green-main); width: 14px; height: 14px; }
+  .btn-edit:hover svg { fill: white; }
+  .btn-del { border-color: #ef4444; }
+  .btn-del:hover { background: #ef4444; }
+  .btn-del svg { fill: #ef4444; width: 14px; height: 14px; }
+  .btn-del:hover svg { fill: white; }
+  .empty-state {
+    text-align: center; padding: 40px 20px;
+    color: var(--gray-400);
+  }
+  .empty-state svg { width: 48px; height: 48px; fill: var(--gray-200); margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; }
+
+  /* ── EXPORT BAR ── */
+  .export-bar {
+    background: var(--green-dark); border-radius: var(--radius);
+    padding: 14px 12px; margin-top: 12px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+  }
+  .btn-export {
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+    color: white; border-radius: 10px; padding: 10px 4px;
+    cursor: pointer; text-align: center; transition: all .2s; font-size: 10px;
+    font-weight: 600;
+  }
+  .btn-export:hover { background: rgba(255,255,255,.25); }
+  .btn-export svg { width: 20px; height: 20px; fill: white; display: block; margin: 0 auto 4px; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: white; display: flex; box-shadow: 0 -2px 12px rgba(0,0,0,.08);
+    z-index: 100;
+  }
+  .bottom-nav-item {
+    flex: 1; padding: 8px 4px; border: none; background: transparent;
+    cursor: pointer; text-align: center; color: var(--gray-400);
+    font-size: 10px; font-weight: 600; transition: color .2s;
+  }
+  .bottom-nav-item svg { display: block; margin: 0 auto 3px; width: 22px; height: 22px; fill: currentColor; }
+  .bottom-nav-item.active { color: var(--green-main); }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,.5); z-index: 200;
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white; border-radius: var(--radius); width: 100%; max-width: 400px;
+    padding: 20px; box-shadow: var(--shadow-lg);
+    animation: slideUp .25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .modal-btns button { flex: 1; padding: 11px; border-radius: var(--radius-sm);
+    border: none; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .btn-cancel { background: var(--gray-200); color: var(--gray-600); }
+  .btn-confirm { background: #ef4444; color: white; }
+  .btn-primary { background: var(--green-main); color: white; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--green-dark); color: white; padding: 10px 20px;
+    border-radius: 30px; font-size: 13px; font-weight: 600;
+    opacity: 0; transition: all .3s; z-index: 300; white-space: nowrap;
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── LAPORAN PAGE ── */
+  .laporan-summary {
+    background: white; border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow-sm); margin-bottom: 12px;
+  }
+  .laporan-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--gray-100);
+  }
+  .laporan-row:last-child { border-bottom: none; }
+  .laporan-label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .laporan-amount { font-weight: 800; font-size: 14px; }
+
+  /* ── CHART LEGEND ── */
+  .chart-legend { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+  .legend-item {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px;
+  }
+  .legend-left { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { font-weight: 600; color: var(--gray-600); }
+  .legend-sub { font-size: 10px; color: var(--gray-400); }
+  .legend-pct { font-weight: 700; color: var(--gray-800); }
+
+  @media (max-width: 360px) {
+    .filter-grid { grid-template-columns: 1fr 1fr; }
+    .filter-grid .btn-filter, .filter-grid .btn-reset { grid-column: span 1; }
+  }
+
+  .print-only { display: none; }
+  @media print {
+    .topbar, .nav-tabs, .bottom-nav, .export-bar, .action-btns,
+    .btn-save, .filter-card, .modal-overlay, .toast { display: none !important; }
+    .print-only { display: block; }
+    body { background: white; padding: 0; }
+    .page { display: block !important; }
+    .data-card { box-shadow: none; border: 1px solid #ddd; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-icon" onclick="showMenu()">
+    <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="2" rx="1"/><rect x="3" y="11" width="18" height="2" rx="1"/><rect x="3" y="17" width="18" height="2" rx="1"/></svg>
+  </div>
+  <div class="topbar-center">
+    <div class="topbar-title">Dashboard</div>
+    <div class="topbar-sub">Rekap Infaq Pengajian</div>
+  </div>
+  <div class="topbar-icon" id="notif-bell">
+    <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+  </div>
+</div>
+
+<!-- ═══════════════ DASHBOARD PAGE ═══════════════ -->
+<div id="page-dashboard" class="page active">
+  <!-- Date Banner -->
+  <div class="date-banner">
+    <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+    <div>
+      <div class="date-banner-date" id="today-date">—</div>
+      <div class="date-banner-hijri" id="today-hijri">Memuat kalender Hijriyah…</div>
+    </div>
+  </div>
+
+  <!-- Ringkasan -->
+  <div class="section-title">
+    <svg viewBox="0 0 24 24"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99z"/></svg>
+    Ringkasan Infaq
+  </div>
+  <div class="summary-grid">
+    <div class="summary-card ngaji">
+      <div class="summary-icon"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div>
+      <div class="summary-label">Ngaji Kelompok</div>
+      <div class="summary-amount" id="total-ngaji">Rp 0</div>
+      <div class="summary-sub">Total Infaq</div>
+    </div>
+    <div class="summary-card mudai">
+      <div class="summary-icon"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></div>
+      <div class="summary-label">Muda/I</div>
+      <div class="summary-amount" id="total-mudai">Rp 0</div>
+      <div class="summary-sub">Total Infaq</div>
+    </div>
+    <div class="summary-card caberawit">
+      <div class="summary-icon"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div>
+      <div class="summary-label">Caberawit</div>
+      <div class="summary-amount" id="total-caberawit">Rp 0</div>
+      <div class="summary-sub">Total Infaq</div>
+    </div>
+    <div class="summary-card total">
+      <div class="summary-icon"><svg viewBox="0 0 24 24"><path d="M21 18v1c0 1.1-.9 2-2 2H5c-1.11 0-2-.9-2-2V5c0-1.1.89-2 2-2h14c1.1 0 2 .9 2 2v1h-9c-1.11 0-2 .9-2 2v8c0 1.1.89 2 2 2h9zm-9-2h10V8H12v8zm4-2.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg></div>
+      <div class="summary-label">Grand Total</div>
+      <div class="summary-amount" id="total-all">Rp 0</div>
+      <div class="summary-sub">Total Seluruh Infaq</div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="section-title" style="margin-top:18px">
+    <svg viewBox="0 0 24 24"><path d="M11 2v20c-5.07-.5-9-4.79-9-10s3.93-9.5 9-10zm2.03 0v8.99H22c-.47-4.74-4.24-8.52-8.97-8.99zm0 11.01V22c4.74-.47 8.5-4.25 8.97-8.99h-8.97z"/></svg>
+    Grafik Perbandingan
+  </div>
+  <div class="chart-card">
+    <div class="chart-wrap">
+      <canvas id="donutChart"></canvas>
+    </div>
+    <div class="chart-legend" id="chart-legend"></div>
+  </div>
+
+  <!-- Export Bar -->
+  <div class="export-bar" style="margin-top:16px">
+    <button class="btn-export" onclick="exportExcel()">
+      <svg viewBox="0 0 24 24"><path d="M19.44 12.99l-.01.02c.04-.33.08-.67.08-1.01 0-.34-.03-.67-.08-1l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.29 5.29c-.59.24-1.13.57-1.62.94L5.28 5.27c-.22-.08-.47 0-.59.22L2.77 8.81c-.12.21-.08.47.12.61l2.03 1.58C4.8 11.33 4.77 11.67 4.77 12s.03.67.08 1l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      Export Excel
+    </button>
+    <button class="btn-export" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      Export CSV
+    </button>
+    <button class="btn-export" onclick="printRekap()">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      Print Rekap
+    </button>
+    <button class="btn-export" onclick="backupData()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      Backup Data
+    </button>
+    <button class="btn-export" onclick="triggerRestore()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 17l-5-5h3V9h4v3h3l-5 5z"/></svg>
+      Restore Data
+    </button>
+  </div>
+  <input type="file" id="restore-input" accept=".json" style="display:none" onchange="restoreData(event)">
+</div>
+
+<!-- ═══════════════ INPUT PAGE ═══════════════ -->
+<div id="page-input" class="page">
+  <div class="section-title" style="margin-top:16px">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    Input Infaq Baru
+  </div>
+  <div class="form-card">
+    <div class="form-row">
+      <label class="form-label">Tanggal</label>
+      <input type="date" id="inp-tanggal" class="form-control">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Kategori</label>
+      <select id="inp-kategori" class="form-control">
+        <option value="">— Pilih Kategori —</option>
+        <option value="Ngaji Kelompok">Ngaji Kelompok</option>
+        <option value="Muda/I">Muda/I</option>
+        <option value="Caberawit">Caberawit</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Nominal Infaq</label>
+      <div class="nominal-wrap">
+        <span class="nominal-prefix">Rp</span>
+        <input type="text" id="inp-nominal" class="form-control" placeholder="Masukkan nominal" inputmode="numeric">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Keterangan <span style="text-transform:none;font-weight:400;color:var(--gray-400)">(Opsional)</span></label>
+      <input type="text" id="inp-keterangan" class="form-control" placeholder="Contoh: Infaq rutin malam Rabu">
+    </div>
+    <button class="btn-save" onclick="saveData()">
+      <svg viewBox="0 0 24 24"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
+      Simpan Infaq
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════ DATA PAGE ═══════════════ -->
+<div id="page-data" class="page">
+  <div class="section-title" style="margin-top:16px">
+    <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+    Filter Data
+  </div>
+  <div class="filter-card">
+    <div class="filter-grid">
+      <div>
+        <div class="form-label" style="margin-bottom:5px">Bulan</div>
+        <select id="filter-bulan" class="form-control" style="padding:9px 10px">
+          <option value="">Semua</option>
+          <option value="1">Januari</option><option value="2">Februari</option>
+          <option value="3">Maret</option><option value="4">April</option>
+          <option value="5">Mei</option><option value="6">Juni</option>
+          <option value="7">Juli</option><option value="8">Agustus</option>
+          <option value="9">September</option><option value="10">Oktober</option>
+          <option value="11">November</option><option value="12">Desember</option>
+        </select>
+      </div>
+      <div>
+        <div class="form-label" style="margin-bottom:5px">Tahun</div>
+        <select id="filter-tahun" class="form-control" style="padding:9px 10px">
+          <option value="">Semua</option>
+        </select>
+      </div>
+      <div>
+        <div class="form-label" style="margin-bottom:5px">Kategori</div>
+        <select id="filter-kategori" class="form-control" style="padding:9px 10px">
+          <option value="">Semua</option>
+          <option value="Ngaji Kelompok">Ngaji Kelompok</option>
+          <option value="Muda/I">Muda/I</option>
+          <option value="Caberawit">Caberawit</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn-filter" onclick="applyFilter()" title="Filter">
+          <svg viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+        </button>
+        <button class="btn-reset" onclick="resetFilter()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="data-card">
+    <div class="data-header">
+      <div class="data-header-title">Data Infaq</div>
+      <div class="data-count" id="data-count">0 data</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Tanggal</th>
+            <th>Kategori</th>
+            <th>Nominal</th>
+            <th>Keterangan</th>
+            <th>Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="data-tbody"></tbody>
+      </table>
+      <div class="empty-state" id="empty-state" style="display:none">
+        <svg viewBox="0 0 24 24"><path d="M20 6h-2.18c.07-.44.18-.88.18-1.35C18 2.53 15.47 0 12.35 0c-1.7 0-3.21.8-4.2 2.05L7 3 5.87 1.65C4.88.8 3.64.24 2.35.24 1.05.24 0 1.29 0 2.6c0 .87.47 1.63 1.18 2.06L1 5H0v2h1L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2l2-12h1V5h-4zM8.5 2.65c.6-.73 1.47-1.18 2.43-1.18C12.96 1.47 14.5 3 14.5 4.82c0 .47-.1.9-.18 1.35H7.29l1.21-3.52zM17 19H7L5.2 7h13.6L17 19z"/></svg>
+        <p>Belum ada data infaq</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export bar repeated for Data page -->
+  <div class="export-bar" style="margin-top:12px">
+    <button class="btn-export" onclick="exportExcel()">
+      <svg viewBox="0 0 24 24"><path d="M19.44 12.99l-.01.02c.04-.33.08-.67.08-1.01 0-.34-.03-.67-.08-1l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.29 5.29c-.59.24-1.13.57-1.62.94L5.28 5.27c-.22-.08-.47 0-.59.22L2.77 8.81c-.12.21-.08.47.12.61l2.03 1.58C4.8 11.33 4.77 11.67 4.77 12s.03.67.08 1l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.21.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+      Export Excel
+    </button>
+    <button class="btn-export" onclick="exportCSV()">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+      Export CSV
+    </button>
+    <button class="btn-export" onclick="printRekap()">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      Print Rekap
+    </button>
+    <button class="btn-export" onclick="backupData()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      Backup Data
+    </button>
+    <button class="btn-export" onclick="triggerRestore()">
+      <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 17l-5-5h3V9h4v3h3l-5 5z"/></svg>
+      Restore Data
+    </button>
+  </div>
+</div>
+
+<!-- ═══════════════ LAPORAN PAGE ═══════════════ -->
+<div id="page-laporan" class="page">
+  <div class="section-title" style="margin-top:16px">
+    <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+    Laporan Rekap
+  </div>
+
+  <!-- Filter for laporan -->
+  <div class="filter-card">
+    <div class="filter-grid">
+      <div>
+        <div class="form-label" style="margin-bottom:5px">Bulan</div>
+        <select id="lap-bulan" class="form-control" style="padding:9px 10px">
+          <option value="">Semua</option>
+          <option value="1">Januari</option><option value="2">Februari</option>
+          <option value="3">Maret</option><option value="4">April</option>
+          <option value="5">Mei</option><option value="6">Juni</option>
+          <option value="7">Juli</option><option value="8">Agustus</option>
+          <option value="9">September</option><option value="10">Oktober</option>
+          <option value="11">November</option><option value="12">Desember</option>
+        </select>
+      </div>
+      <div>
+        <div class="form-label" style="margin-bottom:5px">Tahun</div>
+        <select id="lap-tahun" class="form-control" style="padding:9px 10px">
+          <option value="">Semua</option>
+        </select>
+      </div>
+      <div></div>
+      <div>
+        <button class="btn-filter" onclick="applyLaporan()" title="Tampilkan">
+          <svg viewBox="0 0 24 24"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="laporan-summary">
+    <div class="laporan-row">
+      <div class="laporan-label"><span class="dot" style="background:var(--ngaji)"></span> Ngaji Kelompok</div>
+      <div class="laporan-amount" id="lap-ngaji">Rp 0</div>
+    </div>
+    <div class="laporan-row">
+      <div class="laporan-label"><span class="dot" style="background:var(--mudai)"></span> Muda/I</div>
+      <div class="laporan-amount" id="lap-mudai">Rp 0</div>
+    </div>
+    <div class="laporan-row">
+      <div class="laporan-label"><span class="dot" style="background:var(--caberawit)"></span> Caberawit</div>
+      <div class="laporan-amount" id="lap-caberawit">Rp 0</div>
+    </div>
+    <div class="laporan-row" style="border-top:2px solid var(--green-light);margin-top:4px">
+      <div class="laporan-label" style="font-size:16px;color:var(--green-dark)">
+        <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:var(--green-main)"><path d="M11.8 10.9c-2.27-.59-3-1.2-3-2.15 0-1.09 1.01-1.85 2.7-1.85 1.78 0 2.44.85 2.5 2.1h2.21c-.07-1.72-1.12-3.3-3.21-3.81V3h-3v2.16c-1.94.42-3.5 1.68-3.5 3.61 0 2.31 1.91 3.46 4.7 4.13 2.5.6 3 1.48 3 2.41 0 .69-.49 1.79-2.7 1.79-2.06 0-2.87-.92-2.98-2.1h-2.2c.12 2.19 1.76 3.42 3.68 3.83V21h3v-2.15c1.95-.37 3.5-1.5 3.5-3.55 0-2.84-2.43-3.81-4.7-4.4z"/></svg>
+        Grand Total
+      </div>
+      <div class="laporan-amount" id="lap-total" style="font-size:18px;color:var(--green-dark)">Rp 0</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div style="font-size:14px;font-weight:700;margin-bottom:12px">Grafik Per Kategori</div>
+    <div class="chart-wrap">
+      <canvas id="lapChart"></canvas>
+    </div>
+    <div class="chart-legend" id="lap-legend"></div>
+  </div>
+</div>
+
+<!-- ═══════════════ LAINNYA PAGE ═══════════════ -->
+<div id="page-lainnya" class="page">
+  <div class="section-title" style="margin-top:16px">
+    <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+    Menu Lainnya
+  </div>
+  <div class="form-card" style="display:flex;flex-direction:column;gap:10px">
+    <button class="btn-save" style="background:var(--green-main)" onclick="backupData()">
+      <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:white"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+      Backup Data (JSON)
+    </button>
+    <button class="btn-save" style="background:#3b82f6;box-shadow:0 4px 12px rgba(59,130,246,.35)" onclick="triggerRestore()">
+      <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:white"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 17l-5-5h3V9h4v3h3l-5 5z"/></svg>
+      Restore Data (JSON)
+    </button>
+    <button class="btn-save" style="background:#ef4444;box-shadow:0 4px 12px rgba(239,68,68,.35)" onclick="clearAllData()">
+      <svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:white"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      Hapus Semua Data
+    </button>
+    <div style="background:var(--green-pale);border-radius:10px;padding:14px;font-size:12px;color:var(--gray-600);line-height:1.7;margin-top:4px">
+      <strong style="color:var(--green-dark)">ℹ️ Tentang Aplikasi</strong><br>
+      Rekap Infaq Pengajian v1.0<br>
+      Data tersimpan di browser (Local Storage).<br>
+      Lakukan backup rutin agar data tidak hilang.
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<nav class="bottom-nav">
+  <button class="bottom-nav-item active" onclick="switchPage('dashboard', this)">
+    <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+    Dashboard
+  </button>
+  <button class="bottom-nav-item" onclick="switchPage('input', this)">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    Input
+  </button>
+  <button class="bottom-nav-item" onclick="switchPage('data', this)">
+    <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+    Data
+  </button>
+  <button class="bottom-nav-item" onclick="switchPage('laporan', this)">
+    <svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
+    Laporan
+  </button>
+  <button class="bottom-nav-item" onclick="switchPage('lainnya', this)">
+    <svg viewBox="0 0 24 24"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+    Lainnya
+  </button>
+</nav>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal">
+    <div class="modal-title">🗑️ Hapus Data</div>
+    <p style="color:var(--gray-600);font-size:14px;line-height:1.6">Yakin ingin menghapus data infaq ini? Tindakan ini tidak dapat dibatalkan.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('modal-delete')">Batal</button>
+      <button class="btn-confirm" onclick="confirmDelete()">Hapus</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Data Infaq</div>
+    <div class="form-row">
+      <label class="form-label">Tanggal</label>
+      <input type="date" id="edit-tanggal" class="form-control">
+    </div>
+    <div class="form-row">
+      <label class="form-label">Kategori</label>
+      <select id="edit-kategori" class="form-control">
+        <option value="Ngaji Kelompok">Ngaji Kelompok</option>
+        <option value="Muda/I">Muda/I</option>
+        <option value="Caberawit">Caberawit</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Nominal</label>
+      <div class="nominal-wrap">
+        <span class="nominal-prefix">Rp</span>
+        <input type="text" id="edit-nominal" class="form-control" inputmode="numeric">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">Keterangan</label>
+      <input type="text" id="edit-keterangan" class="form-control">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('modal-edit')">Batal</button>
+      <button class="btn-primary" onclick="confirmEdit()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<!-- CLEAR ALL MODAL -->
+<div class="modal-overlay" id="modal-clear">
+  <div class="modal">
+    <div class="modal-title">⚠️ Hapus Semua Data</div>
+    <p style="color:var(--gray-600);font-size:14px;line-height:1.6">Semua data infaq akan dihapus permanen. Pastikan sudah backup terlebih dahulu!</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal('modal-clear')">Batal</button>
+      <button class="btn-confirm" onclick="confirmClearAll()">Hapus Semua</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════ STORAGE ═══════
+const STORAGE_KEY = 'rekap_infaq_data';
+
+function getData() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function setData(arr) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+
+// ═══════ UTILS ═══════
+function rupiah(n) {
+  if (!n && n !== 0) return 'Rp 0';
+  return 'Rp ' + Number(n).toLocaleString('id-ID');
+}
+
+function parseNominal(str) {
+  return parseInt(str.replace(/\D/g, '')) || 0;
+}
+
+function formatNominalInput(el) {
+  const raw = el.value.replace(/\D/g, '');
+  el.value = raw ? parseInt(raw).toLocaleString('id-ID') : '';
+}
+
+function todayStr() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function fmtDate(str) {
+  if (!str) return '—';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+function fmtDateShort(str) {
+  if (!str) return '—';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function dayName(str) {
+  if (!str) return '';
+  const d = new Date(str + 'T00:00:00');
+  return d.toLocaleDateString('id-ID', { weekday: 'long' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════ DATE BANNER ═══════
+function initDateBanner() {
+  const now = new Date();
+  const hari = now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  document.getElementById('today-date').textContent = hari;
+  // Simple Hijri estimate
+  const hijriDate = toHijri(now);
+  document.getElementById('today-hijri').textContent = hijriDate;
+}
+
+function toHijri(date) {
+  try {
+    const fmt = new Intl.DateTimeFormat('id-ID-u-ca-islamic', { day: 'numeric', month: 'long', year: 'numeric' });
+    return fmt.format(date) + ' H';
+  } catch {
+    return '';
+  }
+}
+
+// ═══════ YEAR FILTER ═══════
+function populateYears() {
+  const data = getData();
+  const years = new Set(data.map(d => d.tanggal?.substring(0,4)).filter(Boolean));
+  const cur = new Date().getFullYear();
+  for (let y = cur; y >= cur - 5; y--) years.add(String(y));
+  const sorted = [...years].sort((a,b) => b - a);
+
+  ['filter-tahun', 'lap-tahun'].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur_val = sel.value;
+    sel.innerHTML = '<option value="">Semua</option>';
+    sorted.forEach(y => {
+      const o = document.createElement('option');
+      o.value = y; o.textContent = y;
+      if (y === cur_val) o.selected = true;
+      sel.appendChild(o);
+    });
+  });
+}
+
+// ═══════ NAV ═══════
+function switchPage(name, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'data') renderTable(getFiltered());
+  if (name === 'laporan') applyLaporan();
+  if (name === 'dashboard') refreshDashboard();
+}
+
+// ═══════ INPUT ═══════
+document.getElementById('inp-tanggal').value = todayStr();
+document.getElementById('inp-nominal').addEventListener('input', function() { formatNominalInput(this); });
+document.getElementById('edit-nominal').addEventListener('input', function() { formatNominalInput(this); });
+
+function saveData() {
+  const tanggal = document.getElementById('inp-tanggal').value;
+  const kategori = document.getElementById('inp-kategori').value;
+  const nominalRaw = document.getElementById('inp-nominal').value;
+  const keterangan = document.getElementById('inp-keterangan').value.trim();
+  const nominal = parseNominal(nominalRaw);
+
+  if (!tanggal) { showToast('⚠️ Tanggal wajib diisi!'); return; }
+  if (!kategori) { showToast('⚠️ Pilih kategori terlebih dahulu!'); return; }
+  if (!nominal || nominal <= 0) { showToast('⚠️ Nominal harus lebih dari 0!'); return; }
+
+  const data = getData();
+  data.push({
+    id: Date.now().toString(),
+    tanggal, kategori, nominal, keterangan,
+    createdAt: new Date().toISOString()
+  });
+  setData(data);
+  populateYears();
+  refreshDashboard();
+
+  // reset
+  document.getElementById('inp-kategori').value = '';
+  document.getElementById('inp-nominal').value = '';
+  document.getElementById('inp-keterangan').value = '';
+  document.getElementById('inp-tanggal').value = todayStr();
+
+  showToast('✅ Infaq berhasil disimpan!');
+}
+
+// ═══════ DASHBOARD / SUMMARY ═══════
+let donutChart = null;
+let lapChart = null;
+
+function calcTotals(arr) {
+  const t = { ngaji: 0, mudai: 0, caberawit: 0 };
+  arr.forEach(d => {
+    if (d.kategori === 'Ngaji Kelompok') t.ngaji += d.nominal;
+    else if (d.kategori === 'Muda/I') t.mudai += d.nominal;
+    else if (d.kategori === 'Caberawit') t.caberawit += d.nominal;
+  });
+  t.total = t.ngaji + t.mudai + t.caberawit;
+  return t;
+}
+
+function refreshDashboard() {
+  const data = getData();
+  const t = calcTotals(data);
+  document.getElementById('total-ngaji').textContent = rupiah(t.ngaji);
+  document.getElementById('total-mudai').textContent = rupiah(t.mudai);
+  document.getElementById('total-caberawit').textContent = rupiah(t.caberawit);
+  document.getElementById('total-all').textContent = rupiah(t.total);
+  updateChart('donutChart', donutChart, t, (c) => donutChart = c);
+  updateLegend('chart-legend', t);
+  renderRecentData();
+}
+
+function updateChart(canvasId, existing, t, setter) {
+  const ctx = document.getElementById(canvasId);
+  if (!ctx) return;
+  const isEmpty = t.total === 0;
+  const values = isEmpty ? [1, 1, 1] : [t.ngaji, t.mudai, t.caberawit];
+  const colors = ['#2e8b57', '#3b82f6', '#8b5cf6'];
+
+  if (existing) { existing.destroy(); }
+  const chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Ngaji Kelompok', 'Muda/I', 'Caberawit'],
+      datasets: [{ data: values, backgroundColor: colors, borderWidth: 3, borderColor: '#fff', hoverOffset: 6 }]
+    },
+    options: {
+      cutout: '62%',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (c) => isEmpty ? 'Belum ada data' : ' ' + rupiah(c.raw)
+          }
+        }
+      }
+    }
+  });
+  setter(chart);
+}
+
+function updateLegend(id, t) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const total = t.total || 1;
+  const items = [
+    { label: 'Ngaji Kelompok', val: t.ngaji, color: '#2e8b57' },
+    { label: 'Muda/I',         val: t.mudai, color: '#3b82f6' },
+    { label: 'Caberawit',      val: t.caberawit, color: '#8b5cf6' },
+  ];
+  el.innerHTML = items.map(i => `
+    <div class="legend-item">
+      <div class="legend-left">
+        <span class="legend-dot" style="background:${i.color}"></span>
+        <div>
+          <div class="legend-name">${i.label}</div>
+          <div class="legend-sub">${rupiah(i.val)}</div>
+        </div>
+      </div>
+      <div class="legend-pct">${t.total ? Math.round(i.val/total*100) : 0}%</div>
+    </div>
+  `).join('');
+}
+
+// ═══════ RECENT DATA (Dashboard) ═══════
+function renderRecentData() {
+  // not shown separately on dashboard anymore (summary cards + chart is enough)
+}
+
+// ═══════ TABLE ═══════
+let activeFilter = { bulan: '', tahun: '', kategori: '' };
+
+function getFiltered() {
+  const data = getData();
+  return data.filter(d => {
+    if (!d.tanggal) return false;
+    const [y, m] = d.tanggal.split('-');
+    if (activeFilter.tahun && y !== activeFilter.tahun) return false;
+    if (activeFilter.bulan && parseInt(m) !== parseInt(activeFilter.bulan)) return false;
+    if (activeFilter.kategori && d.kategori !== activeFilter.kategori) return false;
+    return true;
+  });
+}
+
+function applyFilter() {
+  activeFilter.bulan = document.getElementById('filter-bulan').value;
+  activeFilter.tahun = document.getElementById('filter-tahun').value;
+  activeFilter.kategori = document.getElementById('filter-kategori').value;
+  renderTable(getFiltered());
+}
+
+function resetFilter() {
+  document.getElementById('filter-bulan').value = '';
+  document.getElementById('filter-tahun').value = '';
+  document.getElementById('filter-kategori').value = '';
+  activeFilter = { bulan: '', tahun: '', kategori: '' };
+  renderTable(getData());
+}
+
+function badgeClass(kat) {
+  if (kat === 'Ngaji Kelompok') return 'badge-ngaji';
+  if (kat === 'Muda/I') return 'badge-mudai';
+  return 'badge-caberawit';
+}
+
+function renderTable(arr) {
+  const tbody = document.getElementById('data-tbody');
+  const empty = document.getElementById('empty-state');
+  document.getElementById('data-count').textContent = arr.length + ' data';
+
+  if (!arr.length) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  // Sort by date desc
+  const sorted = [...arr].sort((a, b) => b.tanggal.localeCompare(a.tanggal));
+
+  tbody.innerHTML = sorted.map((d, i) => `
+    <tr>
+      <td>${i + 1}</td>
+      <td style="white-space:nowrap">
+        <div style="font-weight:600">${fmtDateShort(d.tanggal)}</div>
+        <div style="font-size:11px;color:var(--gray-400)">${dayName(d.tanggal)}</div>
+      </td>
+      <td><span class="badge ${badgeClass(d.kategori)}">${d.kategori}</span></td>
+      <td class="amount-cell">${rupiah(d.nominal)}</td>
+      <td style="color:var(--gray-600);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${d.keterangan || '—'}</td>
+      <td>
+        <div class="action-btns">
+          <button class="btn-edit" onclick="openEdit('${d.id}')" title="Edit">
+            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          </button>
+          <button class="btn-del" onclick="openDelete('${d.id}')" title="Hapus">
+            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// ═══════ DELETE ═══════
+let pendingDeleteId = null;
+
+function openDelete(id) {
+  pendingDeleteId = id;
+  document.getElementById('modal-delete').classList.add('open');
+}
+
+function confirmDelete() {
+  if (!pendingDeleteId) return;
+  const data = getData().filter(d => d.id !== pendingDeleteId);
+  setData(data);
+  pendingDeleteId = null;
+  closeModal('modal-delete');
+  renderTable(getFiltered());
+  refreshDashboard();
+  populateYears();
+  showToast('🗑️ Data berhasil dihapus');
+}
+
+// ═══════ EDIT ═══════
+let pendingEditId = null;
+
+function openEdit(id) {
+  const data = getData();
+  const item = data.find(d => d.id === id);
+  if (!item) return;
+  pendingEditId = id;
+  document.getElementById('edit-tanggal').value = item.tanggal;
+  document.getElementById('edit-kategori').value = item.kategori;
+  document.getElementById('edit-nominal').value = item.nominal.toLocaleString('id-ID');
+  document.getElementById('edit-keterangan').value = item.keterangan || '';
+  document.getElementById('modal-edit').classList.add('open');
+}
+
+function confirmEdit() {
+  const tanggal = document.getElementById('edit-tanggal').value;
+  const kategori = document.getElementById('edit-kategori').value;
+  const nominal = parseNominal(document.getElementById('edit-nominal').value);
+  const keterangan = document.getElementById('edit-keterangan').value.trim();
+
+  if (!tanggal || !kategori || !nominal) {
+    showToast('⚠️ Semua field wajib diisi!'); return;
+  }
+
+  const data = getData().map(d => {
+    if (d.id === pendingEditId) return { ...d, tanggal, kategori, nominal, keterangan };
+    return d;
+  });
+  setData(data);
+  pendingEditId = null;
+  closeModal('modal-edit');
+  renderTable(getFiltered());
+  refreshDashboard();
+  showToast('✅ Data berhasil diperbarui');
+}
+
+// ═══════ MODAL ═══════
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ═══════ CLEAR ALL ═══════
+function clearAllData() {
+  document.getElementById('modal-clear').classList.add('open');
+}
+function confirmClearAll() {
+  setData([]);
+  closeModal('modal-clear');
+  refreshDashboard();
+  renderTable([]);
+  populateYears();
+  showToast('🗑️ Semua data berhasil dihapus');
+}
+
+// ═══════ LAPORAN ═══════
+let lapFilter = { bulan: '', tahun: '' };
+
+function applyLaporan() {
+  lapFilter.bulan = document.getElementById('lap-bulan').value;
+  lapFilter.tahun = document.getElementById('lap-tahun').value;
+
+  const data = getData().filter(d => {
+    if (!d.tanggal) return false;
+    const [y, m] = d.tanggal.split('-');
+    if (lapFilter.tahun && y !== lapFilter.tahun) return false;
+    if (lapFilter.bulan && parseInt(m) !== parseInt(lapFilter.bulan)) return false;
+    return true;
+  });
+
+  const t = calcTotals(data);
+  document.getElementById('lap-ngaji').textContent = rupiah(t.ngaji);
+  document.getElementById('lap-mudai').textContent = rupiah(t.mudai);
+  document.getElementById('lap-caberawit').textContent = rupiah(t.caberawit);
+  document.getElementById('lap-total').textContent = rupiah(t.total);
+  updateChart('lapChart', lapChart, t, (c) => lapChart = c);
+  updateLegend('lap-legend', t);
+}
+
+// ═══════ EXPORT CSV ═══════
+function exportCSV() {
+  const data = getFiltered().length ? getFiltered() : getData();
+  if (!data.length) { showToast('⚠️ Tidak ada data untuk diekspor'); return; }
+
+  const sorted = [...data].sort((a,b) => a.tanggal.localeCompare(b.tanggal));
+  let csv = '\uFEFF'; // BOM for Excel
+  csv += 'No,Tanggal,Hari,Kategori,Nominal,Keterangan\n';
+  sorted.forEach((d, i) => {
+    csv += `${i+1},"${fmtDate(d.tanggal)}","${dayName(d.tanggal)}","${d.kategori}",${d.nominal},"${d.keterangan||''}"\n`;
+  });
+
+  const t = calcTotals(data);
+  csv += `\n"","","","Total Ngaji Kelompok",${t.ngaji},""\n`;
+  csv += `"","","","Total Muda/I",${t.mudai},""\n`;
+  csv += `"","","","Total Caberawit",${t.caberawit},""\n`;
+  csv += `"","","","GRAND TOTAL",${t.total},""\n`;
+
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  downloadBlob(blob, `rekap_infaq_${todayStr()}.csv`);
+  showToast('📊 CSV berhasil diexport!');
+}
+
+// ═══════ EXPORT EXCEL (as proper CSV for Excel) ═══════
+function exportExcel() {
+  exportCSV(); // using CSV with BOM works in Excel
+}
+
+// ═══════ PRINT ═══════
+function printRekap() {
+  const data = getData();
+  const t = calcTotals(data);
+  const sorted = [...data].sort((a,b) => a.tanggal.localeCompare(b.tanggal));
+
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html><head>
+  <meta charset="UTF-8">
+  <title>Rekap Infaq Pengajian</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 12px; margin: 20px; }
+    h2 { text-align:center; color: #1a6b3a; margin-bottom: 4px; }
+    p.sub { text-align:center; color: #555; margin-bottom: 16px; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: #2e8b57; color: white; padding: 7px 8px; text-align: left; font-size: 11px; }
+    td { padding: 6px 8px; border-bottom: 1px solid #eee; }
+    tr:nth-child(even) { background: #f2faf5; }
+    .summary { margin-top: 16px; border: 1px solid #ddd; padding: 12px; border-radius: 6px; }
+    .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+    .grand { font-weight: bold; font-size: 15px; color: #1a6b3a; border-top: 2px solid #2e8b57; padding-top: 8px; margin-top: 4px; }
+    @media print { button { display: none; } }
+  </style>
+  </head><body>
+  <h2>Rekap Infaq Pengajian</h2>
+  <p class="sub">Dicetak pada ${fmtDate(todayStr())} — Total ${data.length} transaksi</p>
+  <table>
+  <thead><tr><th>No</th><th>Tanggal</th><th>Hari</th><th>Kategori</th><th>Nominal</th><th>Keterangan</th></tr></thead>
+  <tbody>
+  ${sorted.map((d,i) => `<tr><td>${i+1}</td><td>${fmtDateShort(d.tanggal)}</td><td>${dayName(d.tanggal)}</td><td>${d.kategori}</td><td style="text-align:right">${rupiah(d.nominal)}</td><td>${d.keterangan||''}</td></tr>`).join('')}
+  </tbody>
+  </table>
+  <div class="summary">
+    <div class="summary-row"><span>Total Ngaji Kelompok</span><span>${rupiah(t.ngaji)}</span></div>
+    <div class="summary-row"><span>Total Muda/I</span><span>${rupiah(t.mudai)}</span></div>
+    <div class="summary-row"><span>Total Caberawit</span><span>${rupiah(t.caberawit)}</span></div>
+    <div class="summary-row grand"><span>GRAND TOTAL</span><span>${rupiah(t.total)}</span></div>
+  </div>
+  <script>window.onload=()=>window.print();<\/script>
+  </body></html>`);
+  win.document.close();
+  showToast('🖨️ Membuka halaman cetak…');
+}
+
+// ═══════ BACKUP ═══════
+function backupData() {
+  const data = getData();
+  if (!data.length) { showToast('⚠️ Tidak ada data untuk dibackup'); return; }
+  const json = JSON.stringify({ exported: new Date().toISOString(), count: data.length, data }, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  downloadBlob(blob, `backup_infaq_${todayStr()}.json`);
+  showToast('💾 Backup berhasil diunduh!');
+}
+
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+// ═══════ RESTORE ═══════
+function triggerRestore() {
+  document.getElementById('restore-input').click();
+}
+
+function restoreData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      const arr = parsed.data || parsed;
+      if (!Array.isArray(arr)) throw new Error('Format tidak valid');
+      // Merge: add items that don't already exist by id
+      const existing = getData();
+      const existIds = new Set(existing.map(d => d.id));
+      const newItems = arr.filter(d => !existIds.has(d.id));
+      setData([...existing, ...newItems]);
+      populateYears();
+      refreshDashboard();
+      showToast(`✅ Berhasil restore ${newItems.length} data baru!`);
+    } catch {
+      showToast('❌ File tidak valid atau rusak');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ═══════ MENU (dummy) ═══════
+function showMenu() {
+  showToast('ℹ️ Rekap Infaq Pengajian v1.0');
+}
+
+// ═══════ INIT ═══════
+initDateBanner();
+populateYears();
+refreshDashboard();
+renderTable(getData());
+
+// Set current month/year as default filter hint (don't auto-apply)
+const now = new Date();
+document.getElementById('filter-bulan').value = now.getMonth() + 1;
+document.getElementById('filter-tahun').value = now.getFullYear();
+document.getElementById('lap-bulan').value = now.getMonth() + 1;
+document.getElementById('lap-tahun').value = now.getFullYear();
+</script>
+</body>
+</html>
